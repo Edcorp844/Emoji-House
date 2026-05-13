@@ -1,9 +1,13 @@
 use crate::weapon::Weapon;
 
 #[derive(Clone)]
+/// Represents the physical location and orientation of an entity in the 2D grid.
 pub struct PlayerPosition {
+    /// X coordinate in grid units.
     pub x: f32,
+    /// Y coordinate in grid units.
     pub y: f32,
+    /// Rotation in radians.
     pub angle: f32,
 }
 
@@ -19,6 +23,7 @@ impl PlayerPosition {
     }
 }
 
+/// Tracks the internal rendering state and camera parameters of a player.
 pub(crate) struct PlayerState {
     pub(crate) position: Option<PlayerPosition>,
     pub(crate) fieild_of_view: f32,

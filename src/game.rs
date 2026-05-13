@@ -9,11 +9,17 @@ use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
 #[derive(PartialEq, Clone, Copy)]
+/// Represents the possible states of the game simulation.
 pub enum GameState {
+    /// Initial splash screen with animated title.
     Intro,
+    /// Active gameplay state where players can move and shoot.
     Playing,
+    /// Paused simulation state with overlay.
     Paused,
+    /// Terminal state after player health reaches zero.
     GameOver,
+    /// Display of developers and inspirations.
     Credits,
 }
 
@@ -51,6 +57,13 @@ pub struct Game {
 
 #[wasm_bindgen]
 impl Game {
+    /// Creates a new instance of the EmojiHouse game engine.
+    /// 
+    /// # Arguments
+    /// * `instance_id` - Unique identifier for this game session.
+    /// * `parent_selector` - CSS selector of the DOM element to mount the canvas (e.g., "#wasm-root").
+    /// * `width` - Display width in pixels.
+    /// * `height` - Display height in pixels.
     #[wasm_bindgen(constructor)]
     pub fn new(instance_id: i32, parent_selector: String, width: u32, height: u32) -> Game {
         Game {
@@ -84,6 +97,8 @@ impl Game {
         }
     }
 
+    /// Initializes the rendering display and prepares the map data.
+    /// Should be called immediately after the constructor.
     pub fn set_up(&mut self) -> Result<(), JsValue> {
         let display = Display::new(
             self.width as f64,
@@ -146,6 +161,10 @@ impl Game {
         self.messages.push((text, duration));
     }
 
+    /// Handles keyboard input events from the browser.
+    /// 
+    /// # Arguments
+    /// * `key` - The raw key string from the JS event (e.g., "Enter", "w").
     pub fn handle_keydown(&mut self, key: String) {
         let key_lower = key.to_lowercase();
         self.pressed_keys.insert(key_lower.clone());
@@ -201,10 +220,12 @@ impl Game {
         }
     }
 
+    /// Notifies the engine that a key has been released.
     pub fn handle_keyup(&mut self, key: String) {
         self.pressed_keys.remove(&key.to_lowercase());
     }
 
+    /// Handles mouse click events, primarily for shooting and menu selection.
     pub fn handle_mousedown(&mut self) {
         match self.state {
             GameState::Intro => {
@@ -265,6 +286,8 @@ impl Game {
         self.add_message("SIMULATION RESET | LEVEL 1".to_string(), 3.0);
     }
 
+    /// Spawns a new wave of enemies based on the current level.
+    /// Archetypes change every few levels to vary combat.
     fn spawn_level_enemies(&mut self) {
         let p_pos = if let Some(player) = self.players.first() {
             if let Some(pos) = player.state.as_ref().and_then(|s| s.position.as_ref()) {
@@ -289,6 +312,8 @@ impl Game {
         }
     }
 
+    /// Procedurally generates a randomized 2D map with boundary walls.
+    /// Ensures a safe zone around the initial player spawn.
     fn generate_random_map(width: usize, height: usize) -> Vec<Vec<u8>> {
         let mut map = vec![vec![0; width]; height];
         // Boundaries
@@ -313,6 +338,10 @@ impl Game {
         map
     }
 
+    /// Processes mouse movement for first-person look rotation.
+    /// 
+    /// # Arguments
+    /// * `movement_x` - Relative horizontal movement from the mouse event.
     pub fn handle_mouse_move(&mut self, movement_x: f32) {
         let player_id = 1;
         if let Some(player) = self.players.iter_mut().find(|p| p.id == player_id) {
@@ -434,6 +463,8 @@ impl Game {
         }
     }
 
+    /// Performs a single raycast through the 2D grid and returns the distance to the first wall.
+    /// Implements DDA (Digital Differential Analyzer) for grid traversal.
     fn cast_single_ray(px: f64, py: f64, angle: f64, map: &Vec<Vec<u8>>) -> f64 {
         let r_dir_x = angle.cos();
         let r_dir_y = angle.sin();
@@ -489,6 +520,8 @@ impl Game {
         }
     }
 
+    /// Updates the game state for the current frame.
+    /// Handles physics, enemy AI, level progression, and animation timers.
     pub fn update(&mut self) {
         let player_id = 1;
         self.frame_count += 1;
@@ -641,6 +674,8 @@ impl Game {
         self.draw();
     }
 
+    /// Renders the current frame to the web canvas.
+    /// Handles background, 3D world, HUD, and post-processing filters.
     pub fn draw(&self) {
         let player_id = 1;
         let display = match self.display.as_ref() {

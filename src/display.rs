@@ -3,9 +3,13 @@ use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, window};
 
 use crate::util::Util;
 
+/// Manages the HTML5 Canvas layers used for rendering the game.
+/// Supports a layered approach with static background and dynamic foreground.
 pub(crate) struct Display {
-    pub(crate) bg_ctx: CanvasRenderingContext2d, // Layer 1: Static (Sky/Floor)
-    pub(crate) game_ctx: CanvasRenderingContext2d, // Layer 2: Dynamic (Game/UI)
+    /// Context for static elements like the sky and floor.
+    pub(crate) bg_ctx: CanvasRenderingContext2d,
+    /// Context for dynamic elements like walls, enemies, and HUD.
+    pub(crate) game_ctx: CanvasRenderingContext2d,
     pub(crate) width: f64,
     pub(crate) height: f64,
 }
