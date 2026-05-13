@@ -1,4 +1,8 @@
-use crate::{display::Display, game::{Game, GameState}, player::Player};
+use crate::{
+    display::Display,
+    game::{Game, GameState},
+    player::Player,
+};
 use std::f32::consts::PI;
 
 #[derive(PartialEq, Clone, Copy)]
@@ -140,14 +144,14 @@ impl Game {
             ctx.save();
             let mut shake_x = 0.0;
             let mut shake_y = 0.0;
-            let mut scale = 1.0;
+            let scale; //= 1.0;
 
             if enemy.hit_timer > 0.0 {
                 // High-intensity glitch shake
                 shake_x = (js_sys::Math::random() * 20.0 - 10.0) * enemy.hit_timer as f64;
                 shake_y = (js_sys::Math::random() * 20.0 - 10.0) * enemy.hit_timer as f64;
                 scale = 1.0 + (0.2 * enemy.hit_timer as f64);
-                
+
                 // 1. Cyan Glitch Ghost
                 ctx.set_fill_style_str("rgba(0, 255, 255, 0.5)");
                 let _ = ctx.fill_text(
@@ -158,8 +162,15 @@ impl Game {
 
                 // 2. Hit Marker Icon
                 ctx.set_font(&format!("{}px serif", (sprite_height as f64 * 0.5) as i32));
-                let _ = ctx.fill_text("💢", sprite_screen_x as f64 + shake_x, display.height / 2.0 - (sprite_height as f64 * 0.4) + shake_y);
-                ctx.set_font(&format!("{}px serif", (sprite_height as f64 * scale) as i32));
+                let _ = ctx.fill_text(
+                    "💢",
+                    sprite_screen_x as f64 + shake_x,
+                    display.height / 2.0 - (sprite_height as f64 * 0.4) + shake_y,
+                );
+                ctx.set_font(&format!(
+                    "{}px serif",
+                    (sprite_height as f64 * scale) as i32
+                ));
             }
 
             ctx.set_fill_style_str("white");
@@ -208,18 +219,19 @@ impl Game {
 
     /// Handles Enemy AI: Chasing the player with sliding wall collision
     pub(crate) fn update_enemies(&mut self, player_id: i32) {
-        let (px, py, is_player_dead) = if let Some(player) = self.players.iter().find(|p| p.id == player_id) {
-            match player.state.as_ref().and_then(|s| s.position.as_ref()) {
-                Some(pos) => (pos.x, pos.y, player.is_dead),
-                None => return,
-            }
-        } else {
-            return;
-        };
+        let (px, py, is_player_dead) =
+            if let Some(player) = self.players.iter().find(|p| p.id == player_id) {
+                match player.state.as_ref().and_then(|s| s.position.as_ref()) {
+                    Some(pos) => (pos.x, pos.y, player.is_dead),
+                    None => return,
+                }
+            } else {
+                return;
+            };
 
         let map = self.mapdata.clone().unwrap();
         let mut pending_messages = Vec::new();
-        
+
         // 1. First Pass: Update timers and states
         for enemy in self.enemies.iter_mut().filter(|e| e.active) {
             if enemy.hit_timer > 0.0 {
@@ -247,7 +259,9 @@ impl Game {
         // 2. Second Pass: Movement and Physics
         let enemy_count = self.enemies.len();
         for i in 0..enemy_count {
-            if !self.enemies[i].active { continue; }
+            if !self.enemies[i].active {
+                continue;
+            }
 
             let mut move_x = 0.0;
             let mut move_y = 0.0;
@@ -268,7 +282,7 @@ impl Game {
                         move_y += (dy / dist) * self.enemies[i].speed;
                         self.enemies[i].emoji = "😡".to_string();
                     }
-                    
+
                     // Attack logic
                     if state == EnemyState::Attacking && self.enemies[i].attack_timer <= 0.0 {
                         let mut hit_occurred = false;
@@ -284,7 +298,13 @@ impl Game {
 
                         if hit_occurred {
                             self.enemies[i].attack_timer = 1.0;
-                            crate::util::Util::play_sound(&self.audio_ctx, 150.0, 0.2, "square", 0.3); // Player hit sound
+                            crate::util::Util::play_sound(
+                                &self.audio_ctx,
+                                150.0,
+                                0.2,
+                                "square",
+                                0.3,
+                            ); // Player hit sound
                             pending_messages.push(("OUCH! -10 HP".to_string(), 1.0));
                         }
                     }
@@ -305,7 +325,9 @@ impl Game {
             let mut sep_x = 0.0;
             let mut sep_y = 0.0;
             for j in 0..enemy_count {
-                if i == j || !self.enemies[j].active { continue; }
+                if i == j || !self.enemies[j].active {
+                    continue;
+                }
                 let dx = ex - self.enemies[j].x;
                 let dy = ey - self.enemies[j].y;
                 let dist_sq = dx * dx + dy * dy;

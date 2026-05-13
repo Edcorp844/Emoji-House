@@ -12,6 +12,7 @@ use wasm_bindgen::prelude::*;
 pub enum GameState {
     Intro,
     Playing,
+    Paused,
     GameOver,
     Credits,
 }
@@ -176,7 +177,17 @@ impl Game {
                 }
                 return;
             }
+            GameState::Paused => {
+                if key_lower == "p" || key_lower == "escape" {
+                    self.state = GameState::Playing;
+                }
+                return;
+            }
             GameState::Playing => {
+                if key_lower == "p" {
+                    self.state = GameState::Paused;
+                    return;
+                }
                 if key_lower == "escape" {
                     self.state = GameState::Intro;
                     return;
@@ -205,6 +216,9 @@ impl Game {
             }
             GameState::Credits => {
                 self.state = GameState::Intro;
+            }
+            GameState::Paused => {
+                self.state = GameState::Playing;
             }
             GameState::Playing => {
                 if self.audio_ctx.is_none() {
@@ -257,8 +271,12 @@ impl Game {
         let p_pos = if let Some(player) = self.players.first() {
             if let Some(pos) = player.state.as_ref().and_then(|s| s.position.as_ref()) {
                 (pos.x, pos.y)
-            } else { (2.0, 2.0) }
-        } else { (2.0, 2.0) };
+            } else {
+                (2.0, 2.0)
+            }
+        } else {
+            (2.0, 2.0)
+        };
 
         let count = self.level * 5;
         for _ in 0..count {
@@ -268,21 +286,29 @@ impl Game {
                 2 => "👽",
                 _ => "👑",
             };
-            self.enemies.push(Enemy::new(emoji.to_string(), &self.mapdata, p_pos));
+            self.enemies
+                .push(Enemy::new(emoji.to_string(), &self.mapdata, p_pos));
         }
     }
 
     fn generate_random_map(width: usize, height: usize) -> Vec<Vec<u8>> {
         let mut map = vec![vec![0; width]; height];
         // Boundaries
-        for i in 0..width { map[0][i] = 1; map[height-1][i] = 1; }
-        for i in 0..height { map[i][0] = 1; map[i][width-1] = 1; }
+        for i in 0..width {
+            map[0][i] = 1;
+            map[height - 1][i] = 1;
+        }
+        for i in 0..height {
+            map[i][0] = 1;
+            map[i][width - 1] = 1;
+        }
 
         // Random Pillars/Blocks
         for _ in 0..30 {
             let rx = (js_sys::Math::random() * (width - 2) as f64) as usize + 1;
             let ry = (js_sys::Math::random() * (height - 2) as f64) as usize + 1;
-            if (rx > 3 || ry > 3) { // Keep start area clear
+            if (rx > 3 || ry > 3) {
+                // Keep start area clear
                 map[ry][rx] = 1;
             }
         }
@@ -391,6 +417,18 @@ impl Game {
                 y: screen_hit_y,
                 life: 1.0,
             });
+
+            // Create Tracer Ray
+            // muzzle_x/y should match the weapon sprite's barrel tip on screen
+            let muzzle_x = (game_w / 2.0) - 38.0; // Centered offset
+            let muzzle_y = game_h - 130.0; // Positioned near the gun barrel
+
+            player.weapon.tracers.push(crate::tracer::Tracer::new(
+                muzzle_x,
+                muzzle_y,
+                screen_hit_x,
+                screen_hit_y,
+            ));
         }
 
         for (text, timer) in pending_messages {
@@ -582,11 +620,11 @@ impl Game {
         if self.level_timer <= 0.0 {
             self.level += 1;
             self.level_timer = self.level_duration;
-            
+
             self.mapdata = Some(Self::generate_random_map(20, 20));
             self.enemies.clear();
             self.spawn_level_enemies();
-            
+
             let msg = format!("PROTOCOL ADVANCED: LEVEL {}", self.level);
             self.add_message(msg, 4.0);
             crate::util::Util::play_sound(&self.audio_ctx, 1000.0, 0.4, "sine", 0.6);
@@ -628,6 +666,19 @@ impl Game {
 
         if self.state == GameState::Credits {
             self.render_credits(display);
+            self.render_crt_effects(display);
+            return;
+        }
+
+        if self.state == GameState::Paused {
+            if let Some(player) = self.players.iter().find(|p| p.id == player_id) {
+                self.render_walls(display, player);
+                self.render_enemies(display, player);
+                player.weapon.draw_ui(display);
+                self.render_professional_hud(display, player);
+                self.render_pause_screen(display);
+            }
+            self.render_minimap(player_id);
             self.render_crt_effects(display);
             return;
         }
@@ -824,7 +875,14 @@ impl Game {
         ctx.set_shadow_blur(0.0);
 
         ctx.set_font("bold 10px Arial");
-        let _ = ctx.fill_text(&format!("SESSION DATA LOG | LEVEL {} | RESET IN {:.0}s", self.level, self.level_timer), w - 30.0, 70.0);
+        let _ = ctx.fill_text(
+            &format!(
+                "SESSION DATA LOG | LEVEL {} | RESET IN {:.0}s",
+                self.level, self.level_timer
+            ),
+            w - 30.0,
+            70.0,
+        );
 
         // 3. Render Messages (Neon Cyan)
         ctx.set_text_align("center");
@@ -902,6 +960,29 @@ impl Game {
             ctx.set_fill_style_str(color);
             let _ = ctx.fill_text(line, w / 2.0, 180.0 + (i as f64 * 30.0));
         }
+    }
+
+    fn render_pause_screen(&self, display: &Display) {
+        let ctx = &display.game_ctx;
+        let w = display.width as f64;
+        let h = display.height as f64;
+
+        // Dim background
+        ctx.set_fill_style_str("rgba(0,0,0,0.5)");
+        ctx.fill_rect(0.0, 0.0, w, h);
+
+        ctx.set_text_align("center");
+        ctx.set_shadow_blur(15.0);
+        ctx.set_shadow_color("#00ffff");
+        ctx.set_fill_style_str("#00ffff");
+        ctx.set_font("bold 60px monospace");
+        let _ = ctx.fill_text("PAUSED", w / 2.0, h / 2.0);
+
+        ctx.set_font("20px monospace");
+        ctx.set_fill_style_str("#ff2d55");
+        ctx.set_shadow_color("#ff2d55");
+        let _ = ctx.fill_text("▶ PRESS 'P' TO RESUME", w / 2.0, h / 2.0 + 60.0);
+        ctx.set_shadow_blur(0.0);
     }
 
     fn render_walls(&self, display: &Display, player: &crate::player::Player) {

@@ -9,7 +9,8 @@ pub struct Weapon {
     pub fire_timer: f32, // New: controls how long the flash lasts
     pub bob_timer: f32,
     pub sprite: HtmlImageElement,
-    pub impacts: Vec<Bullet>, // New: tracks hit effects on walls
+    pub impacts: Vec<Bullet>,
+    pub tracers: Vec<crate::tracer::Tracer>,
 }
 
 impl Weapon {
@@ -24,6 +25,7 @@ impl Weapon {
             bob_timer: 0.0,
             sprite: img,
             impacts: Vec::new(),
+            tracers: Vec::new(),
         }
     }
 
@@ -40,6 +42,11 @@ impl Weapon {
         self.impacts.retain_mut(|b| {
             b.life -= 0.1;
             b.life > 0.0
+        });
+
+        self.tracers.retain_mut(|t| {
+            t.life -= 0.2;
+            t.life > 0.0
         });
 
         if is_moving {
@@ -61,6 +68,10 @@ impl Weapon {
         let ctx = &display.game_ctx;
         for impact in &self.impacts {
             impact.draw(ctx);
+        }
+
+        for tracer in &self.tracers {
+            tracer.draw(ctx);
         }
 
         self.draw_crosshair(display);

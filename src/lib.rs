@@ -5,5 +5,6 @@ pub mod game;
 pub mod minimap;
 pub mod model;
 pub mod player;
+pub mod tracer;
 pub mod util;
 pub mod weapon;
