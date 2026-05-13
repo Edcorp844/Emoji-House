@@ -6,7 +6,7 @@ use crate::display::Display;
 pub struct Weapon {
     pub frame: i32,
     pub is_firing: bool,
-    pub fire_timer: f32, // New: controls how long the flash lasts
+    pub fire_timer: f32,
     pub bob_timer: f32,
     pub sprite: HtmlImageElement,
     pub impacts: Vec<Bullet>,
@@ -30,7 +30,6 @@ impl Weapon {
     }
 
     pub fn update(&mut self, is_moving: bool) {
-        // Handle fire timer - this stops the constant glowing
         if self.fire_timer > 0.0 {
             self.fire_timer -= 0.2; // Adjust for flash speed
             if self.fire_timer <= 0.0 {
@@ -38,7 +37,6 @@ impl Weapon {
             }
         }
 
-        // Clean up old impact effects
         self.impacts.retain_mut(|b| {
             b.life -= 0.1;
             b.life > 0.0

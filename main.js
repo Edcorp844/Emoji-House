@@ -22,7 +22,7 @@ window.onload = async function () {
 
     window.addEventListener("mousemove", (event) => {
         if (document.pointerLockElement && gameInstance) {
-            gameInstance.handle_mouse_move(1, event.movementX);
+            gameInstance.handle_mouse_move(event.movementX);
         }
     });
 
@@ -35,7 +35,7 @@ window.onload = async function () {
     });
     function loop() {
         if (gameInstance) {
-            gameInstance.update(1);
+            gameInstance.update();
         }
         requestAnimationFrame(loop);
     }

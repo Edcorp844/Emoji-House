@@ -14,7 +14,8 @@ pub(crate) struct Minimap {
 }
 
 impl Game {
-    pub(crate) fn render_minimap(&self, player_id: i32) {
+    pub(crate) fn render_minimap(&self) {
+        let player_id = 1;
         let display = match self.display.as_ref() {
             Some(d) => d,
             None => return,

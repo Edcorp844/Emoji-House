@@ -39,7 +39,7 @@ pub struct Game {
     pub(crate) z_buffer: RefCell<Vec<f64>>,
     pressed_keys: HashSet<String>,
     pub(crate) audio_ctx: Option<web_sys::AudioContext>,
-    pub(crate) messages: Vec<(String, f32)>, // (Text, Timer)
+    pub(crate) messages: Vec<(String, f32)>,
     pub(crate) state: GameState,
     pub(crate) radar_angle: f32,
     pub(crate) frame_count: u64,
@@ -70,7 +70,7 @@ impl Game {
             radar_angle: 0.0,
             frame_count: 0,
             level: 1,
-            level_duration: 60.0, // 60 seconds per level
+            level_duration: 60.0,
             level_timer: 60.0,
             stars: (0..150)
                 .map(|_| Star {
@@ -231,7 +231,6 @@ impl Game {
 
     fn start_game(&mut self) {
         self.state = GameState::Playing;
-        // Request pointer lock via web_sys if possible
         let window = web_sys::window().unwrap();
         let document = window.document().unwrap();
         if let Some(canvas) = document.query_selector("canvas").ok().flatten() {
@@ -243,7 +242,6 @@ impl Game {
     }
 
     fn reset_game(&mut self) {
-        // Reset Player
         for player in self.players.iter_mut() {
             player.health = 100;
             player.score = 0;
@@ -315,13 +313,13 @@ impl Game {
         map
     }
 
-    pub fn handle_mouse_move(&mut self, player_id: i32, movement_x: f32) {
+    pub fn handle_mouse_move(&mut self, movement_x: f32) {
+        let player_id = 1;
         if let Some(player) = self.players.iter_mut().find(|p| p.id == player_id) {
             let sensitivity = 0.0015;
             player.vel_angle += movement_x * sensitivity;
         }
     }
-
     fn process_shooting(&mut self, player_id: i32) {
         let game_w = self.width as f64;
         let game_h = self.height as f64;
@@ -491,7 +489,8 @@ impl Game {
         }
     }
 
-    pub fn update(&mut self, player_id: i32) {
+    pub fn update(&mut self) {
+        let player_id = 1;
         self.frame_count += 1;
 
         // Update Stars
@@ -506,7 +505,7 @@ impl Game {
         }
 
         if self.state != GameState::Playing {
-            self.draw(player_id);
+            self.draw();
             return;
         }
 
@@ -639,10 +638,11 @@ impl Game {
         // Update radar
         self.radar_angle = (self.radar_angle + 0.05) % (PI * 2.0);
 
-        self.draw(player_id);
+        self.draw();
     }
 
-    pub fn draw(&self, player_id: i32) {
+    pub fn draw(&self) {
+        let player_id = 1;
         let display = match self.display.as_ref() {
             Some(d) => d,
             None => return,
@@ -678,7 +678,7 @@ impl Game {
                 self.render_professional_hud(display, player);
                 self.render_pause_screen(display);
             }
-            self.render_minimap(player_id);
+            self.render_minimap();
             self.render_crt_effects(display);
             return;
         }
@@ -695,7 +695,7 @@ impl Game {
             }
         }
 
-        self.render_minimap(player_id);
+        self.render_minimap();
 
         // 3. Post-Process: CRT Effects
         self.render_crt_effects(display);

@@ -16,7 +16,6 @@ impl Util {
             .expect("Failed to draw arc");
     }
 
-    /// Draw a filled circle
     pub fn fill_circle(
         ctx: &CanvasRenderingContext2d,
         x: f64,
@@ -29,7 +28,6 @@ impl Util {
         ctx.fill();
     }
 
-    /// Synthesize and play a sound effect using Web Audio API
     pub fn play_sound(ctx_opt: &Option<web_sys::AudioContext>, freq: f32, duration: f32, type_str: &str, volume: f32) {
         let ctx = match ctx_opt {
             Some(c) => c,
